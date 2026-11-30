@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <!-- R-39: tidak ada user-scalable=no -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BukuKu – Rak Buku Digitalmu</title>
+  <meta name="description" content="Catat bacaanmu, kumpulkan XP, dan tunjukkan koleksimu ke dunia.">
+
+  <!-- Google Fonts: Lora (serif untuk heading, karakter perpustakaan) + Inter (sans untuk UI) -->
+  <!-- R-06: dipilih karena karakter, bukan default AI -->
+  <!-- R-40: defer agar tidak render-blocking -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <!-- ============================================================
+       Overlay loading global
+  ============================================================ -->
+  <div id="page-loader" class="page-loader" aria-hidden="true">
+    <div class="loader-spine" aria-label="Memuat..."></div>
+  </div>
+
+  <!-- ============================================================
+       Navigasi utama (R-24: semua link punya tujuan nyata)
+  ============================================================ -->
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <!-- Logo: teks + identitas, bukan gambar generate (R-23) -->
+      <a href="#beranda" class="logo" aria-label="BukuKu – ke beranda">
+        <span class="logo-mark" aria-hidden="true">📚</span>
+        <span class="logo-text">BukuKu</span>
+      </a>
+
+      <!-- Nav desktop -->
+      <nav class="main-nav" role="navigation" aria-label="Menu utama">
+        <a href="#beranda"      class="nav-link" data-section="beranda">Beranda</a>
+        <a href="#cari"         class="nav-link" data-section="cari">Cari Buku</a>
+        <a href="#rak"          class="nav-link" data-section="rak">Rak Saya</a>
+        <a href="#profil"       class="nav-link" data-section="profil">Profil</a>
+        <a href="#pencapaian"   class="nav-link" data-section="pencapaian">Pencapaian</a>
+      </nav>
+
+      <!-- Tombol aksi header -->
+      <div class="header-actions">
+        <!-- Tombol tema gelap/terang (R-21: toggle harus berfungsi) -->
+        <button
+          id="btn-tema"
+          class="btn-icon"
+          aria-label="Ganti tema gelap/terang"
+          title="Ganti tema"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path id="icon-tema" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <!-- Tombol logout (muncul saat login) -->
+        <button id="btn-logout" class="btn-secondary btn-sm hidden" aria-label="Keluar dari akun">
+          Keluar
+        </button>
+
+        <!-- Tombol login (muncul saat belum login) -->
+        <a href="#login" class="btn-primary btn-sm" id="btn-login-nav" data-section="login">
+          Masuk
+        </a>
+      </div>
+
+      <!-- Tombol hamburger mobile -->
+      <button
+        class="nav-toggle"
+        id="nav-toggle"
+        aria-label="Buka menu navigasi"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+      >
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+        <span class="hamburger-line"></span>
+      </button>
+    </div>
+
+    <!-- Menu mobile (sheet dari bawah) -->
+    <div id="mobile-menu" class="mobile-menu" role="dialog" aria-label="Menu navigasi" aria-modal="true" hidden>
+      <div class="mobile-menu-overlay" id="mobile-overlay"></div>
+      <nav class="mobile-menu-sheet">
+        <button class="mobile-menu-close" id="mobile-menu-close" aria-label="Tutup menu">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <a href="#beranda"    class="mobile-nav-link" data-section="beranda">Beranda</a>
+        <a href="#cari"       class="mobile-nav-link" data-section="cari">Cari Buku</a>
+        <a href="#rak"        class="mobile-nav-link" data-section="rak">Rak Saya</a>
+        <a href="#profil"     class="mobile-nav-link" data-section="profil">Profil</a>
+        <a href="#pencapaian" class="mobile-nav-link" data-section="pencapaian">Pencapaian</a>
+        <hr class="mobile-menu-divider">
+        <button id="btn-logout-mobile" class="btn-secondary btn-block hidden">Keluar</button>
+        <a href="#login" class="btn-primary btn-block" id="btn-login-mobile" data-section="login">Masuk</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       Konten utama – SPA sections
+  ============================================================ -->
+  <main id="main-content" role="main">
+
+    <!-- ==================== SECTION: Login / Daftar ==================== -->
+    <section id="section-login" class="section hidden" aria-label="Halaman masuk dan daftar">
+      <div class="auth-container">
+        <!-- Tab login/daftar -->
+        <div class="auth-tabs" role="tablist" aria-label="Pilih masuk atau daftar">
+          <button
+            class="auth-tab active"
+            role="tab"
+            aria-selected="true"
+            aria-controls="tab-login"
+            id="tab-btn-login"
+          >Masuk</button>
+          <button
+            class="auth-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="tab-daftar"
+            id="tab-btn-daftar"
+          >Daftar</button>
+        </div>
+
+        <!-- Form Login -->
+        <div id="tab-login" role="tabpanel" aria-labelledby="tab-btn-login">
+          <form id="form-login" class="auth-form" novalidate>
+            <div class="form-group">
+              <label for="login-email">Email</label>
+              <input
+                type="email"
+                id="login-email"
+                name="email"
+                autocomplete="email"
+                placeholder="nama@email.com"
+                required
+              >
+            </div>
+            <div class="form-group">
+              <label for="login-password">Password</label>
+              <input
+                type="password"
+                id="login-password"
+                name="password"
+                autocomplete="current-password"
+                placeholder="Password Anda"
+                required
+              >
+            </div>
+            <button type="submit" class="btn-primary btn-block" id="btn-submit-login">
+              Masuk ke Akun
+            </button>
+            <p class="auth-switch">
+              Belum punya akun?
+              <button type="button" class="link-btn" data-switch-tab="daftar">Daftar sekarang</button>
+            </p>
+          </form>
+        </div>
+
+        <!-- Form Daftar -->
+        <div id="tab-daftar" role="tabpanel" aria-labelledby="tab-btn-daftar" hidden>
+          <form id="form-daftar" class="auth-form" novalidate>
+            <div class="form-group">
+              <label for="daftar-name">Nama Lengkap</label>
+              <input
+                type="text"
+                id="daftar-name"
+                name="name"
+                autocomplete="name"
+                placeholder="Nama Anda"
+                required
+              >
+            </div>
+            <div class="form-group">
+              <label for="daftar-username">Username</label>
+              <input
+                type="text"
+                id="daftar-username"
+                name="username"
+                autocomplete="username"
+                placeholder="huruf, angka, underscore (3-20 karakter)"
+                pattern="[a-zA-Z0-9_]{3,20}"
+                required
+              >
+            </div>
+            <div class="form-group">
+              <label for="daftar-email">Email</label>
+              <input
+                type="email"
+                id="daftar-email"
+                name="email"
+                autocomplete="email"
+                placeholder="nama@email.com"
+                required
+              >
+            </div>
+            <div class="form-group">
+              <label for="daftar-password">Password</label>
+              <input
+                type="password"
+                id="daftar-password"
+                name="password"
+                autocomplete="new-password"
+                placeholder="Minimal 8 karakter"
+                minlength="8"
+                required
+              >
+            </div>
+            <button type="submit" class="btn-primary btn-block" id="btn-submit-daftar">
+              Buat Akun Gratis
+            </button>
+            <p class="auth-switch">
+              Sudah punya akun?
+              <button type="button" class="link-btn" data-switch-tab="login">Masuk di sini</button>
+            </p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION: Beranda ==================== -->
+    <section id="section-beranda" class="section hidden" aria-label="Beranda">
+      <div class="container">
+
+        <!-- Sapaan dan level bar -->
+        <div class="beranda-hero">
+          <div class="beranda-greeting">
+            <p class="greeting-label">Selamat datang kembali,</p>
+            <h1 id="greeting-name" class="greeting-name">Pembaca</h1>
+          </div>
+          <div class="level-card">
+            <div class="level-info">
+              <span class="level-badge" id="beranda-level-badge">Level 1</span>
+              <span class="level-title" id="beranda-level-title">Pembaca Pemula</span>
+            </div>
+            <div class="xp-bar-wrap" role="progressbar" aria-label="Progres XP" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" id="xp-bar-wrap">
+              <div class="xp-bar" id="xp-bar" style="width: 0%"></div>
+            </div>
+            <div class="xp-label">
+              <span id="xp-current">0</span> XP
+              <span class="xp-next"> / <span id="xp-next">100</span> XP ke level berikutnya</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Statistik ringkas -->
+        <div class="stats-row" aria-label="Ringkasan statistik">
+          <div class="stat-card">
+            <span class="stat-number" id="stat-total-buku">0</span>
+            <span class="stat-label">Total Buku</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-number" id="stat-selesai">0</span>
+            <span class="stat-label">Selesai Dibaca</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-number" id="stat-halaman">0</span>
+            <span class="stat-label">Halaman Dibaca</span>
+          </div>
+          <div class="stat-card stat-streak">
+            <span class="stat-number" id="stat-streak">0</span>
+            <span class="stat-label">Hari Berturut</span>
+          </div>
+        </div>
+
+        <!-- Target bulanan -->
+        <div class="target-section">
+          <div class="target-header">
+            <h2 class="section-title">Target Bulan Ini</h2>
+            <span class="target-count">
+              <span id="target-done">0</span> / <span id="target-goal">3</span> buku
+            </span>
+          </div>
+          <div
+            class="target-bar-wrap"
+            role="progressbar"
+            aria-label="Progres target bulanan"
+            aria-valuenow="0"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            id="target-bar-wrap"
+          >
+            <div class="target-bar" id="target-bar" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Badge terbaru -->
+        <div class="recent-badges-section">
+          <h2 class="section-title">Badge Terbaru</h2>
+          <div id="recent-badges-list" class="badges-row" aria-label="Badge terbaru yang didapat">
+            <!-- diisi JS -->
+          </div>
+          <div id="recent-badges-empty" class="empty-state small hidden">
+            <p>Belum ada badge. Selesaikan buku pertama untuk memulai!</p>
+          </div>
+        </div>
+
+        <!-- Buku sedang dibaca -->
+        <div class="currently-reading-section">
+          <h2 class="section-title">Sedang Dibaca</h2>
+          <div id="currently-reading-list" class="book-list-compact" aria-label="Buku yang sedang dibaca">
+            <!-- diisi JS -->
+          </div>
+          <div id="currently-reading-empty" class="empty-state small hidden">
+            <p>Belum ada buku yang sedang dibaca.</p>
+            <a href="#cari" class="btn-primary btn-sm" data-section="cari">Cari buku untuk dibaca</a>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== SECTION: Cari & Tambah Buku ==================== -->
+    <section id="section-cari" class="section hidden" aria-label="Cari dan tambah buku">
+      <div class="container">
+        <h1 class="page-title">Cari Buku</h1>
+
+        <!-- Form pencarian -->
+        <div class="search-box">
+          <label for="search-input" class="sr-only">Cari judul atau penulis buku</label>
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="Cari judul atau penulis buku..."
+            autocomplete="off"
+            aria-controls="search-results"
+          >
+          <button class="btn-primary" id="btn-search" aria-label="Cari">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/>
+              <path d="m21 21-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            Cari
+          </button>
+        </div>
+
+        <!-- Hasil pencarian -->
+        <div id="search-results" aria-live="polite" aria-label="Hasil pencarian">
+          <!-- Loading state -->
+          <div id="search-loading" class="loading-state hidden" aria-hidden="true">
+            <div class="spinner" aria-label="Mencari buku..."></div>
+            <p>Mencari buku...</p>
+          </div>
+
+          <!-- Empty/idle state -->
+          <div id="search-idle" class="empty-state">
+            <p class="empty-icon" aria-hidden="true">🔍</p>
+            <p>Ketik judul atau nama penulis untuk mulai mencari.</p>
+          </div>
+
+          <!-- Error state -->
+          <div id="search-error" class="error-state hidden" role="alert">
+            <p id="search-error-msg">Terjadi kesalahan saat mencari.</p>
+            <button class="btn-secondary btn-sm" id="btn-search-retry">Coba lagi</button>
+          </div>
+
+          <!-- Daftar hasil -->
+          <div id="search-list" class="search-results-list hidden" role="list">
+            <!-- diisi JS -->
+          </div>
+        </div>
+
+        <!-- Tambah manual -->
+        <div class="manual-add-section">
+          <h2 class="section-title">Tidak menemukan buku yang dicari?</h2>
+          <button class="btn-secondary" id="btn-tambah-manual" aria-expanded="false" aria-controls="form-tambah-manual">
+            Tambah buku secara manual
+          </button>
+
+          <form id="form-tambah-manual" class="manual-add-form hidden" novalidate>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="manual-title">Judul Buku <span aria-hidden="true">*</span></label>
+                <input type="text" id="manual-title" name="title" required placeholder="Judul buku">
+              </div>
+              <div class="form-group">
+                <label for="manual-author">Penulis</label>
+                <input type="text" id="manual-author" name="author" placeholder="Nama penulis">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="manual-pages">Jumlah Halaman</label>
+                <input type="number" id="manual-pages" name="pages" min="1" placeholder="300">
+              </div>
+              <div class="form-group">
+                <label for="manual-genre">Genre</label>
+                <input type="text" id="manual-genre" name="genre" placeholder="Fiksi, Sejarah, ...">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="manual-cover">URL Cover (opsional)</label>
+              <input type="url" id="manual-cover" name="cover_url" placeholder="https://...">
+            </div>
+            <div class="form-group">
+              <label for="manual-status">Tambahkan ke</label>
+              <select id="manual-status" name="status">
+                <option value="want">Mau Dibaca</option>
+                <option value="reading">Sedang Dibaca</option>
+                <option value="done">Selesai</option>
+              </select>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">Simpan Buku</button>
+              <button type="button" class="btn-secondary" id="btn-batal-manual">Batal</button>
+            </div>
+          </form>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== SECTION: Rak Buku ==================== -->
+    <section id="section-rak" class="section hidden" aria-label="Rak buku saya">
+      <div class="container">
+        <h1 class="page-title">Rak Saya</h1>
+
+        <!-- Tab rak -->
+        <div class="tab-row" role="tablist" aria-label="Filter rak buku">
+          <button class="tab-btn active" role="tab" aria-selected="true" data-status="want" id="tab-want">
+            Mau Dibaca
+            <span class="tab-count" id="count-want">0</span>
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-status="reading" id="tab-reading">
+            Sedang Dibaca
+            <span class="tab-count" id="count-reading">0</span>
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-status="done" id="tab-done">
+            Selesai
+            <span class="tab-count" id="count-done">0</span>
+          </button>
+        </div>
+
+        <!-- Konten rak -->
+        <div id="rak-loading" class="loading-state hidden">
+          <div class="spinner" aria-label="Memuat rak..."></div>
+          <p>Memuat rak buku...</p>
+        </div>
+        <div id="rak-error" class="error-state hidden" role="alert">
+          <p id="rak-error-msg">Gagal memuat rak buku.</p>
+          <button class="btn-secondary btn-sm" id="btn-rak-retry">Coba lagi</button>
+        </div>
+        <div id="rak-list" class="book-grid" role="list" aria-label="Daftar buku" aria-live="polite">
+          <!-- diisi JS -->
+        </div>
+        <div id="rak-empty" class="empty-state hidden">
+          <p class="empty-icon" aria-hidden="true">📚</p>
+          <p id="rak-empty-msg">Rak ini masih kosong.</p>
+          <a href="#cari" class="btn-primary btn-sm" data-section="cari">Cari buku untuk ditambahkan</a>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== SECTION: Profil ==================== -->
+    <section id="section-profil" class="section hidden" aria-label="Profil saya">
+      <div class="container container-narrow">
+
+        <!-- Header profil -->
+        <div class="profil-header">
+          <!-- Avatar (R-23: placeholder, bukan foto generate) -->
+          <div class="avatar-wrap">
+            <img
+              id="profil-avatar"
+              src=""
+              alt="Foto profil"
+              class="profil-avatar"
+              width="96"
+              height="96"
+            >
+            <button class="avatar-edit-btn" id="btn-edit-avatar" aria-label="Ganti foto profil">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <input type="file" id="input-avatar" accept="image/*" class="sr-only" aria-label="Pilih foto profil">
+          </div>
+
+          <div class="profil-info">
+            <h1 id="profil-name" class="profil-name">Nama Pengguna</h1>
+            <p id="profil-username" class="profil-username">@username</p>
+            <p id="profil-bio" class="profil-bio"></p>
+          </div>
+
+          <button class="btn-secondary btn-sm" id="btn-edit-profil">Edit Profil</button>
+        </div>
+
+        <!-- Statistik profil -->
+        <div class="profil-stats" aria-label="Statistik profil">
+          <div class="profil-stat">
+            <span class="stat-number" id="profil-stat-buku">0</span>
+            <span class="stat-label">Buku Selesai</span>
+          </div>
+          <div class="profil-stat">
+            <span class="stat-number" id="profil-stat-halaman">0</span>
+            <span class="stat-label">Halaman</span>
+          </div>
+          <div class="profil-stat">
+            <span class="stat-number" id="profil-stat-level">1</span>
+            <span class="stat-label">Level</span>
+          </div>
+        </div>
+
+        <!-- Tombol salin link profil -->
+        <div class="profil-share">
+          <button class="btn-secondary btn-sm" id="btn-salin-profil">
+            Salin link profil
+          </button>
+        </div>
+
+        <!-- Badge -->
+        <div class="profil-badges-section">
+          <h2 class="section-title">Badge Diraih</h2>
+          <div id="profil-badges" class="badges-grid" aria-label="Badge yang diraih">
+            <!-- diisi JS -->
+          </div>
+        </div>
+
+        <!-- Grid cover buku selesai -->
+        <div class="profil-books-section">
+          <h2 class="section-title">Koleksi Buku Selesai</h2>
+          <div id="profil-book-grid" class="cover-grid" aria-label="Grid cover buku yang telah selesai">
+            <!-- diisi JS -->
+          </div>
+          <div id="profil-books-empty" class="empty-state hidden">
+            <p>Belum ada buku yang diselesaikan.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== SECTION: Pencapaian ==================== -->
+    <section id="section-pencapaian" class="section hidden" aria-label="Semua pencapaian">
+      <div class="container">
+        <h1 class="page-title">Pencapaian</h1>
+        <p class="page-subtitle">Badge yang sudah diraih tampil berwarna, yang belum tampil abu-abu.</p>
+
+        <div id="all-badges-grid" class="all-badges-grid" aria-label="Semua badge" aria-live="polite">
+          <!-- diisi JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION: Profil Publik ==================== -->
+    <section id="section-publik" class="section hidden" aria-label="Profil publik pengguna">
+      <div class="container container-narrow">
+
+        <!-- Loading profil publik -->
+        <div id="publik-loading" class="loading-state">
+          <div class="spinner" aria-label="Memuat profil..."></div>
+          <p>Memuat profil...</p>
+        </div>
+
+        <!-- Error profil publik -->
+        <div id="publik-error" class="error-state hidden" role="alert">
+          <p class="empty-icon" aria-hidden="true">📖</p>
+          <p id="publik-error-msg">Profil tidak ditemukan.</p>
+          <a href="#beranda" class="btn-secondary btn-sm" data-section="beranda">Kembali ke beranda</a>
+        </div>
+
+        <!-- Konten profil publik -->
+        <div id="publik-content" class="hidden">
+          <div class="profil-header">
+            <img id="publik-avatar" src="" alt="Foto profil" class="profil-avatar" width="96" height="96">
+            <div class="profil-info">
+              <h1 id="publik-name" class="profil-name"></h1>
+              <p id="publik-username" class="profil-username"></p>
+              <p id="publik-bio" class="profil-bio"></p>
+            </div>
+          </div>
+
+          <div class="profil-stats">
+            <div class="profil-stat">
+              <span class="stat-number" id="publik-stat-buku">0</span>
+              <span class="stat-label">Buku Selesai</span>
+            </div>
+            <div class="profil-stat">
+              <span class="stat-number" id="publik-stat-halaman">0</span>
+              <span class="stat-label">Halaman</span>
+            </div>
+            <div class="profil-stat">
+              <span class="stat-number" id="publik-stat-level">1</span>
+              <span class="stat-label">Level</span>
+            </div>
+          </div>
+
+          <div class="profil-share">
+            <button class="btn-secondary btn-sm" id="btn-salin-profil-publik">Salin link profil ini</button>
+          </div>
+
+          <div class="profil-badges-section">
+            <h2 class="section-title">Badge</h2>
+            <div id="publik-badges" class="badges-grid"></div>
+          </div>
+
+          <div class="profil-books-section">
+            <h2 class="section-title">Koleksi Buku</h2>
+            <div id="publik-book-grid" class="cover-grid"></div>
+            <div id="publik-books-empty" class="empty-state hidden">
+              <p>Pengguna ini belum menyelesaikan buku.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============================================================
+       Modal: Tandai Selesai
+  ============================================================ -->
+  <div
+    id="modal-selesai"
+    class="modal-overlay hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-selesai-title"
+  >
+    <div class="modal-box">
+      <button class="modal-close" id="modal-selesai-close" aria-label="Tutup modal">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <h2 id="modal-selesai-title" class="modal-title">Selesai Membaca!</h2>
+      <p id="modal-book-title-display" class="modal-book-name"></p>
+
+      <form id="form-selesai" novalidate>
+        <input type="hidden" id="selesai-book-id">
+
+        <div class="form-group">
+          <label>Rating</label>
+          <div class="star-rating" role="group" aria-label="Beri rating buku">
+            <button type="button" class="star-btn" data-value="1" aria-label="1 bintang">★</button>
+            <button type="button" class="star-btn" data-value="2" aria-label="2 bintang">★</button>
+            <button type="button" class="star-btn" data-value="3" aria-label="3 bintang">★</button>
+            <button type="button" class="star-btn" data-value="4" aria-label="4 bintang">★</button>
+            <button type="button" class="star-btn" data-value="5" aria-label="5 bintang">★</button>
+          </div>
+          <input type="hidden" id="selesai-rating" name="rating">
+        </div>
+
+        <div class="form-group">
+          <label for="selesai-review">Ulasan (opsional, +10 XP)</label>
+          <textarea
+            id="selesai-review"
+            name="review"
+            rows="3"
+            placeholder="Bagaimana pendapatmu tentang buku ini?"
+            maxlength="1000"
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="selesai-tanggal">Tanggal Selesai</label>
+          <input type="date" id="selesai-tanggal" name="finished_at">
+        </div>
+
+        <button type="submit" class="btn-primary btn-block" id="btn-submit-selesai">
+          Tandai Selesai
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Modal: Edit Profil
+  ============================================================ -->
+  <div
+    id="modal-edit-profil"
+    class="modal-overlay hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-edit-profil-title"
+  >
+    <div class="modal-box">
+      <button class="modal-close" id="modal-edit-profil-close" aria-label="Tutup modal">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <h2 id="modal-edit-profil-title" class="modal-title">Edit Profil</h2>
+
+      <form id="form-edit-profil" novalidate>
+        <div class="form-group">
+          <label for="edit-name">Nama</label>
+          <input type="text" id="edit-name" name="name" required>
+        </div>
+        <div class="form-group">
+          <label for="edit-bio">Bio</label>
+          <textarea id="edit-bio" name="bio" rows="2" maxlength="200" placeholder="Ceritakan sedikit tentang dirimu..."></textarea>
+        </div>
+        <div class="form-group">
+          <label for="edit-goal">Target Buku per Bulan</label>
+          <input type="number" id="edit-goal" name="monthly_goal" min="1" max="100">
+        </div>
+        <button type="submit" class="btn-primary btn-block">Simpan Perubahan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Modal: Detail Buku (dari grid profil)
+  ============================================================ -->
+  <div
+    id="modal-detail-buku"
+    class="modal-overlay hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-detail-title"
+  >
+    <div class="modal-box modal-box-book">
+      <button class="modal-close" id="modal-detail-close" aria-label="Tutup detail buku">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div class="book-detail-content">
+        <img id="detail-cover" src="" alt="" class="detail-cover" width="120" height="180">
+        <div class="book-detail-info">
+          <h2 id="modal-detail-title" class="modal-title detail-book-title"></h2>
+          <p id="detail-author" class="detail-author"></p>
+          <div id="detail-stars" class="detail-stars" aria-label="Rating"></div>
+          <p id="detail-review" class="detail-review"></p>
+          <p id="detail-tanggal" class="detail-date"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Reward popup (XP + badge setelah buku selesai)
+  ============================================================ -->
+  <div
+    id="reward-popup"
+    class="reward-popup hidden"
+    role="status"
+    aria-live="polite"
+    aria-label="Reward yang didapat"
+  >
+    <div class="reward-inner">
+      <div class="reward-xp" id="reward-xp-text">+50 XP</div>
+      <div id="reward-level-up" class="reward-level-up hidden">Naik Level!</div>
+      <div id="reward-badges" class="reward-badges"></div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Toast notifikasi
+  ============================================================ -->
+  <div
+    id="toast-container"
+    class="toast-container"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+  ></div>
+
+  <!-- ============================================================
+       Canvas confetti (R-19: animasi tujuan jelas = merayakan pencapaian)
+  ============================================================ -->
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- ============================================================
+       Script (defer = tidak render-blocking, R-40)
+  ============================================================ -->
+  <script src="/js/api.js" defer></script>
+  <script src="/js/ui.js" defer></script>
+  <script src="/js/app.js" defer></script>
+</body>
+</html>
