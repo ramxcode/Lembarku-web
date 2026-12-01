@@ -75,5 +75,15 @@ const API = (() => {
     badges: () => request('GET', '/stats/badges'),
   };
 
-  return { auth, books, profile, stats };
+  // ============================================================
+  // Admin
+  // ============================================================
+  const admin = {
+    stats:      ()   => request('GET',    '/admin/stats'),
+    users:      ()   => request('GET',    '/admin/users'),
+    userDetail: (id) => request('GET',    `/admin/users/${id}`),
+    deleteUser: (id) => request('DELETE', `/admin/users/${id}`),
+  };
+
+  return { auth, books, profile, stats, admin };
 })();

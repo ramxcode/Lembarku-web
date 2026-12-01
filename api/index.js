@@ -13,8 +13,12 @@ const authRoutes    = require('../src/routes/auth');
 const booksRoutes   = require('../src/routes/books');
 const profileRoutes = require('../src/routes/profile');
 const statsRoutes   = require('../src/routes/stats');
+const adminRoutes   = require('../src/routes/admin');
 
 const app = express();
+
+// Diperlukan agar express-rate-limit membaca IP asli di belakang proxy Vercel
+app.set('trust proxy', 1);
 
 // ============================================================
 // Security middleware
@@ -28,13 +32,14 @@ app.use(helmet({
 const allowedOrigins = [
   'http://localhost:3000',
   process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
+  process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null,
   process.env.PRODUCTION_URL || null,
 ].filter(Boolean);
 
 app.use(cors({
   origin: (origin, cb) => {
-    // Izinkan tanpa origin (server-to-server, curl) dan origin yang terdaftar
-    if (!origin || allowedOrigins.includes(origin)) {
+    // Izinkan tanpa origin (server-to-server, curl), origin terdaftar, atau subdomain vercel.app
+    if (!origin || allowedOrigins.includes(origin) || /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) {
       cb(null, true);
     } else {
       cb(new Error('CORS: Origin tidak diizinkan'));
@@ -60,6 +65,7 @@ app.use('/api/books',   booksRoutes);
 app.use('/api/profile', profileRoutes);
 app.use('/api/stats',   statsRoutes);
 app.use('/api/badges',  statsRoutes); // /api/badges diarahkan ke stats router
+app.use('/api/admin',   adminRoutes); // route khusus admin
 
 // Health check
 app.get('/api/health', (_req, res) => {

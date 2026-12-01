@@ -1,4 +1,4 @@
-// src/routes/books.js
+﻿// src/routes/books.js
 // Route manajemen buku: tambah, lihat, update progres, selesaikan, hapus, search
 
 const express  = require('express');
@@ -56,7 +56,7 @@ router.get('/search', async (req, res, next) => {
     // Gunakan node-fetch atau fetch bawaan Node 18+
     const fetchFn = globalThis.fetch || require('node-fetch');
     const response = await fetchFn(url, {
-      headers: { 'User-Agent': 'BukuKu-App/1.0' },
+      headers: { 'User-Agent': 'LembarKu-App/1.0' },
       signal: AbortSignal.timeout(8000),
     });
 

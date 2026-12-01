@@ -13,8 +13,17 @@ const UI = (() => {
     el.className = `toast toast-${type}`;
     el.setAttribute('role', 'status');
 
-    const icon = type === 'success' ? '✓' : type === 'error' ? '✗' : 'ℹ';
-    el.textContent = `${icon} ${message}`;
+    const iconClass = type === 'success'
+      ? 'fa-solid fa-circle-check'
+      : type === 'error'
+        ? 'fa-solid fa-circle-xmark'
+        : 'fa-solid fa-circle-info';
+    const iconEl = document.createElement('i');
+    iconEl.className = iconClass;
+    iconEl.setAttribute('aria-hidden', 'true');
+    iconEl.style.marginRight = '8px';
+    el.appendChild(iconEl);
+    el.appendChild(document.createTextNode(message));
 
     toastContainer.appendChild(el);
 
@@ -142,7 +151,15 @@ const UI = (() => {
       newBadges.forEach(b => {
         const chip = document.createElement('div');
         chip.className = 'reward-badge-chip';
-        chip.textContent = `${b.icon} ${b.name}`;
+        if (b.icon && b.icon.startsWith('fa-')) {
+          const i = document.createElement('i');
+          i.className = b.icon;
+          i.setAttribute('aria-hidden', 'true');
+          chip.appendChild(i);
+          chip.appendChild(document.createTextNode(` ${b.name}`));
+        } else {
+          chip.textContent = `${b.icon || ''} ${b.name}`.trim();
+        }
         badgesEl.appendChild(chip);
       });
     }
@@ -208,7 +225,7 @@ const UI = (() => {
   // Placeholder cover buku
   // ============================================================
   function coverPlaceholderHTML(title) {
-    return `<div class="book-card-cover-placeholder" aria-label="Cover buku ${title}">📖</div>`;
+    return `<div class="book-card-cover-placeholder" aria-label="Cover buku ${title}"><i class="fa-solid fa-book-open" aria-hidden="true"></i></div>`;
   }
 
   // ============================================================

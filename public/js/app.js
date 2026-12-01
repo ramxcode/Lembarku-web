@@ -11,9 +11,15 @@ let currentRakStatus = 'want'; // tab rak aktif
 let busyFetch    = false; // flag mencegah double submit
 
 // ============================================================
-// Routing: navigasi berbasis hash (#section)
+// Routing: navigasi berbasis History API (/section, /u/username)
 // ============================================================
+const VALID_SECTIONS = ['beranda', 'cari', 'rak', 'profil', 'pencapaian', 'admin', 'login'];
+
 function navigate(sectionName, skipHistory = false) {
+  if (!VALID_SECTIONS.includes(sectionName)) {
+    sectionName = currentUser ? 'beranda' : 'login';
+  }
+
   // Sembunyikan semua section
   document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
 
@@ -29,8 +35,13 @@ function navigate(sectionName, skipHistory = false) {
     link.classList.toggle('active', link.dataset.section === sectionName);
   });
 
+  const targetPath = `/${sectionName}`;
   if (!skipHistory) {
-    history.pushState({ section: sectionName }, '', `#${sectionName}`);
+    if (window.location.pathname !== targetPath || window.location.hash) {
+      history.pushState({ section: sectionName }, '', targetPath);
+    }
+  } else if (window.location.pathname !== targetPath || window.location.hash) {
+    history.replaceState({ section: sectionName }, '', targetPath);
   }
 
   // Muat data sesuai section
@@ -38,15 +49,55 @@ function navigate(sectionName, skipHistory = false) {
   if (sectionName === 'rak')         loadRak(currentRakStatus);
   if (sectionName === 'profil')      loadProfil();
   if (sectionName === 'pencapaian')  loadPencapaian();
+  if (sectionName === 'admin')       loadAdmin();
   if (sectionName === 'login')       { /* tidak perlu load data */ }
   if (sectionName === 'cari')        { /* idle state sudah ditampilkan */ }
 }
 
-// Tangani route profil publik /u/{username} atau #/u/{username}
-function routePublicProfile(username) {
+// Tangani route profil publik /u/{username}
+function routePublicProfile(username, skipHistory = false) {
   document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
   document.getElementById('section-publik').classList.remove('hidden');
+
+  document.querySelectorAll('.nav-link, .mobile-nav-link').forEach(link => {
+    link.classList.remove('active');
+  });
+
+  const targetPath = `/u/${encodeURIComponent(username)}`;
+  if (!skipHistory) {
+    history.pushState({ publicUser: username }, '', targetPath);
+  } else if (window.location.pathname !== targetPath || window.location.hash) {
+    history.replaceState({ publicUser: username }, '', targetPath);
+  }
+
   loadPublicProfile(username);
+}
+
+// Tentukan halaman dari pathname (atau fallback hash lama)
+function resolveRoute() {
+  const rawHash = window.location.hash.replace(/^#/, '');
+  const rawPath = window.location.pathname;
+  const route   = rawHash ? (rawHash.startsWith('/') ? rawHash : `/${rawHash}`) : rawPath;
+  const clean   = route.replace(/\/+$/, '') || '/';
+
+  if (clean.startsWith('/u/')) {
+    const username = decodeURIComponent(clean.slice(3).split('/')[0] || '');
+    if (username) {
+      routePublicProfile(username, true);
+      return;
+    }
+  }
+
+  const section = clean.replace(/^\/+/, '');
+  if (section && VALID_SECTIONS.includes(section)) {
+    if (!currentUser && section !== 'login') {
+      navigate('login', true);
+    } else {
+      navigate(section, true);
+    }
+  } else {
+    navigate(currentUser ? 'beranda' : 'login', true);
+  }
 }
 
 // ============================================================
@@ -63,24 +114,8 @@ async function init() {
     setLoggedInUI(false);
   }
 
-  // Routing awal dari hash
-  const hash = window.location.hash.replace('#', '');
-
-  if (hash.startsWith('/u/')) {
-    // Profil publik
-    const username = hash.replace('/u/', '');
-    routePublicProfile(username);
-  } else if (hash && hash !== '') {
-    // Section biasa
-    if (!currentUser && !['login', 'beranda'].includes(hash)) {
-      navigate('login', true);
-    } else {
-      navigate(hash, true);
-    }
-  } else {
-    // Default: beranda jika login, login jika tidak
-    navigate(currentUser ? 'beranda' : 'login', true);
-  }
+  // Routing awal dari URL pathname
+  resolveRoute();
 
   // Sembunyikan page loader
   const loader = document.getElementById('page-loader');
@@ -96,17 +131,33 @@ function setLoggedInUI(isLoggedIn) {
   const btnLogoutMobile = document.getElementById('btn-logout-mobile');
   const btnLoginNav     = document.getElementById('btn-login-nav');
   const btnLoginMobile  = document.getElementById('btn-login-mobile');
+  const navAdminLink    = document.getElementById('nav-admin-link');
 
   if (isLoggedIn) {
     btnLogout?.classList.remove('hidden');
     btnLogoutMobile?.classList.remove('hidden');
     btnLoginNav?.classList.add('hidden');
     btnLoginMobile?.classList.add('hidden');
+    // Tampilkan link admin jika email cocok dengan admin
+    checkAndShowAdminNav();
   } else {
     btnLogout?.classList.add('hidden');
     btnLogoutMobile?.classList.add('hidden');
     btnLoginNav?.classList.remove('hidden');
     btnLoginMobile?.classList.remove('hidden');
+    navAdminLink?.classList.add('hidden');
+  }
+}
+
+// Cek apakah user adalah admin dengan mencoba hit endpoint admin
+async function checkAndShowAdminNav() {
+  try {
+    await API.admin.stats(); // hanya berhasil jika admin
+    document.getElementById('nav-admin-link')?.classList.remove('hidden');
+    document.getElementById('nav-admin-mobile-link')?.classList.remove('hidden');
+  } catch {
+    document.getElementById('nav-admin-link')?.classList.add('hidden');
+    document.getElementById('nav-admin-mobile-link')?.classList.add('hidden');
   }
 }
 
@@ -201,9 +252,9 @@ function renderBerandaBadges(badges) {
 
   emptyEl.classList.add('hidden');
   list.innerHTML = earned.map(b => `
-    <div class="badge-chip" title="${b.description}">
-      <span class="badge-icon" aria-hidden="true">${b.icon}</span>
-      <span>${b.name}</span>
+    <div class="badge-chip" title="${escHtml(b.description)}">
+      <span class="badge-icon" aria-hidden="true">${renderBadgeIcon(b.icon)}</span>
+      <span>${escHtml(b.name)}</span>
     </div>
   `).join('');
 }
@@ -223,7 +274,7 @@ function renderCurrentlyReading(books) {
     const pct = book.pages > 0 ? Math.round((book.current_page / book.pages) * 100) : 0;
     const coverEl = book.cover_url
       ? `<img src="${book.cover_url}" alt="Cover ${book.title}" class="book-compact-cover" width="40" height="60" loading="lazy">`
-      : `<div class="book-compact-cover" style="display:flex;align-items:center;justify-content:center;font-size:1.2rem;" aria-hidden="true">📖</div>`;
+      : `<div class="book-compact-cover" style="display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:var(--text-light);" aria-hidden="true"><i class="fa-solid fa-book-open"></i></div>`;
 
     return `
       <div class="book-compact-card">
@@ -305,7 +356,7 @@ async function loadRak(status = 'want') {
 function renderBookCard(book, status) {
   const coverEl = book.cover_url
     ? `<img src="${book.cover_url}" alt="Cover ${escHtml(book.title)}" class="book-card-cover" width="200" height="300" loading="lazy">`
-    : `<div class="book-card-cover-placeholder" aria-hidden="true">📖</div>`;
+    : `<div class="book-card-cover-placeholder" aria-hidden="true"><i class="fa-solid fa-book-open"></i></div>`;
 
   const pct = book.pages > 0
     ? Math.round((book.current_page / book.pages) * 100)
@@ -492,7 +543,7 @@ function renderProfilBadges(badges, containerId) {
   el.innerHTML = badges.map(b => `
     <div class="badge-item ${b.earned ? 'earned' : ''}" title="${escHtml(b.description)}${b.earned && b.earned_at ? ', diraih ' + UI.formatDate(b.earned_at) : ''}">
       <div class="badge-icon-wrap">
-        <span aria-hidden="true">${b.icon}</span>
+        <span aria-hidden="true">${renderBadgeIcon(b.icon)}</span>
       </div>
       <div class="badge-name-label">${escHtml(b.name)}</div>
     </div>
@@ -514,7 +565,7 @@ function renderCoverGrid(books, gridId, emptyId) {
   grid.innerHTML = books.map(book => {
     const coverEl = book.cover_url
       ? `<img src="${book.cover_url}" alt="Cover ${escHtml(book.title)}" class="cover-grid-img" loading="lazy">`
-      : `<div class="cover-grid-placeholder" aria-hidden="true">📖</div>`;
+      : `<div class="cover-grid-placeholder" aria-hidden="true"><i class="fa-solid fa-book-open"></i></div>`;
 
     return `
       <button
@@ -587,7 +638,7 @@ function renderAllBadges(badges) {
   const grid = document.getElementById('all-badges-grid');
   grid.innerHTML = badges.map(b => `
     <div class="badge-card ${b.earned ? 'earned' : ''}">
-      <div class="badge-card-icon" aria-hidden="true">${b.icon}</div>
+      <div class="badge-card-icon" aria-hidden="true">${renderBadgeIcon(b.icon)}</div>
       <div class="badge-card-name">${escHtml(b.name)}</div>
       <div class="badge-card-desc">${escHtml(b.description)}</div>
       ${b.earned && b.earned_at
@@ -636,7 +687,7 @@ async function loadPublicProfile(username) {
     });
 
     // Update title halaman
-    document.title = `${user.name} (@${user.username}) – BukuKu`;
+    document.title = `${user.name} (@${user.username}) – LembarKu`;
 
   } catch (err) {
     loadEl.classList.add('hidden');
@@ -647,7 +698,7 @@ async function loadPublicProfile(username) {
 }
 
 function copyProfilLink(username) {
-  const link = `${window.location.origin}${window.location.pathname}#/u/${username}`;
+  const link = `${window.location.origin}/u/${encodeURIComponent(username)}`;
   navigator.clipboard.writeText(link).then(() => {
     UI.toast('Link profil disalin!', 'success');
   }).catch(() => {
@@ -744,7 +795,7 @@ async function doSearch() {
 function renderSearchCard(book) {
   const coverEl = book.coverUrl
     ? `<img src="${book.coverUrl}" alt="Cover ${escHtml(book.title)}" class="search-cover" width="60" height="90" loading="lazy">`
-    : `<div class="search-cover" style="display:flex;align-items:center;justify-content:center;font-size:2rem;background:var(--bg-alt);" aria-hidden="true">📖</div>`;
+    : `<div class="search-cover" style="display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:var(--text-light);background:var(--bg-alt);" aria-hidden="true"><i class="fa-solid fa-book-open"></i></div>`;
 
   return `
     <div
@@ -837,7 +888,7 @@ function initEvents() {
       if (el.tagName === 'A') e.preventDefault();
 
       // Guard privat
-      const privateSections = ['beranda', 'rak', 'profil', 'pencapaian', 'cari'];
+      const privateSections = ['beranda', 'rak', 'profil', 'pencapaian', 'cari', 'admin'];
       if (privateSections.includes(section) && !currentUser) {
         UI.toast('Silakan masuk terlebih dahulu.', 'info');
         navigate('login');
@@ -851,9 +902,8 @@ function initEvents() {
   });
 
   // Navigasi browser back/forward
-  window.addEventListener('popstate', e => {
-    const section = e.state?.section || 'beranda';
-    navigate(section, true);
+  window.addEventListener('popstate', () => {
+    resolveRoute();
   });
 
   // ---- Auth: login ----
@@ -1068,6 +1118,15 @@ function initEvents() {
     if (currentUser) copyProfilLink(currentUser.username);
   });
 
+  // Retry admin
+  document.getElementById('btn-admin-retry')?.addEventListener('click', loadAdmin);
+  document.getElementById('modal-admin-close')?.addEventListener('click', () => {
+    UI.closeModal(document.getElementById('modal-admin-user'));
+  });
+
+  // Filter tabel admin
+  document.getElementById('admin-search')?.addEventListener('input', filterAdminTable);
+
   // ---- Tema gelap/terang ----
   const btnTema = document.getElementById('btn-tema');
   btnTema?.addEventListener('click', () => {
@@ -1143,6 +1202,12 @@ function closeMobileMenu() {
   toggle.focus();
 }
 
+function renderBadgeIcon(icon) {
+  if (!icon) return '<i class="fa-solid fa-award" aria-hidden="true"></i>';
+  if (icon.startsWith('fa-')) return `<i class="${escHtml(icon)}" aria-hidden="true"></i>`;
+  return escHtml(icon);
+}
+
 // ============================================================
 // Utility: escape HTML (mencegah XSS)
 // ============================================================
@@ -1154,6 +1219,159 @@ function escHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+// ============================================================
+// ADMIN PANEL
+// ============================================================
+let allAdminUsers = [];
+
+async function loadAdmin() {
+  if (!currentUser) { navigate('login'); return; }
+
+  const loadEl  = document.getElementById('admin-loading');
+  const errEl   = document.getElementById('admin-error');
+  const tbody   = document.getElementById('admin-users-tbody');
+  const emptyEl = document.getElementById('admin-empty');
+
+  loadEl?.classList.remove('hidden');
+  errEl?.classList.add('hidden');
+
+  try {
+    const [statsRes, usersRes] = await Promise.all([
+      API.admin.stats(),
+      API.admin.users(),
+    ]);
+
+    loadEl?.classList.add('hidden');
+
+    document.getElementById('admin-stat-users').textContent  = UI.formatNumber(statsRes.totalUsers);
+    document.getElementById('admin-stat-books').textContent  = UI.formatNumber(statsRes.totalBooks);
+    document.getElementById('admin-stat-done').textContent   = UI.formatNumber(statsRes.totalDone);
+    document.getElementById('admin-stat-badges').textContent = UI.formatNumber(statsRes.totalBadges);
+
+    allAdminUsers = usersRes.users || [];
+
+    if (allAdminUsers.length === 0) {
+      emptyEl?.classList.remove('hidden');
+      if (tbody) tbody.innerHTML = '';
+      return;
+    }
+
+    emptyEl?.classList.add('hidden');
+    renderAdminTable(allAdminUsers);
+
+  } catch (err) {
+    loadEl?.classList.add('hidden');
+    const msgEl = document.getElementById('admin-error-msg');
+    if (msgEl) msgEl.textContent =
+      err.status === 403 ? 'Akses ditolak. Hanya admin yang dapat masuk.' : (err.message || 'Gagal memuat data admin.');
+    errEl?.classList.remove('hidden');
+  }
+}
+
+function renderAdminTable(users) {
+  const tbody = document.getElementById('admin-users-tbody');
+  if (!tbody) return;
+
+  tbody.innerHTML = users.map(u => `
+    <tr>
+      <td>
+        <div class="admin-user-cell">
+          <img src="${UI.avatarSrc(u.avatar_url, u.name)}" alt="" class="admin-avatar-sm" width="32" height="32" loading="lazy">
+          <div>
+            <div>${escHtml(u.name)}</div>
+            <div class="admin-username">@${escHtml(u.username)}</div>
+          </div>
+        </div>
+      </td>
+      <td>${escHtml(u.email)}</td>
+      <td><span class="admin-level-badge">Lv.${u.level}</span></td>
+      <td>${UI.formatNumber(u.xp)}</td>
+      <td>${u.streak}</td>
+      <td>${UI.formatNumber(u.monthly_goal || 3)}</td>
+      <td>${UI.formatDate(u.created_at)}</td>
+      <td>
+        <button class="btn-secondary btn-sm btn-admin-detail" data-id="${u.id}" aria-label="Lihat detail ${escHtml(u.name)}">Detail</button>
+        <button class="btn-danger btn-sm btn-admin-delete" data-id="${u.id}" data-name="${escHtml(u.name)}" aria-label="Hapus ${escHtml(u.name)}" style="margin-left:4px">Hapus</button>
+      </td>
+    </tr>
+  `).join('');
+
+  tbody.querySelectorAll('.btn-admin-detail').forEach(btn => {
+    btn.addEventListener('click', () => openAdminUserDetail(btn.dataset.id));
+  });
+  tbody.querySelectorAll('.btn-admin-delete').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm(`Yakin hapus pengguna "${btn.dataset.name}"? Semua buku mereka ikut terhapus.`)) return;
+      try {
+        await API.admin.deleteUser(btn.dataset.id);
+        UI.toast('Pengguna berhasil dihapus.', 'success');
+        loadAdmin();
+      } catch (err) {
+        UI.toast(err.message || 'Gagal menghapus pengguna.', 'error');
+      }
+    });
+  });
+}
+
+function filterAdminTable() {
+  const q = (document.getElementById('admin-search')?.value || '').toLowerCase();
+  if (!q) {
+    renderAdminTable(allAdminUsers);
+    return;
+  }
+  const filtered = allAdminUsers.filter(u =>
+    (u.name || '').toLowerCase().includes(q) ||
+    (u.username || '').toLowerCase().includes(q) ||
+    (u.email || '').toLowerCase().includes(q)
+  );
+  renderAdminTable(filtered);
+}
+
+async function openAdminUserDetail(userId) {
+  const modal    = document.getElementById('modal-admin-user');
+  const detailEl = document.getElementById('admin-user-detail');
+  if (!modal || !detailEl) return;
+
+  detailEl.innerHTML = '<div class="loading-state"><div class="spinner"></div><p>Memuat...</p></div>';
+  UI.openModal(modal);
+
+  try {
+    const { user, books, stats } = await API.admin.userDetail(userId);
+    const titleEl = document.getElementById('modal-admin-title');
+    if (titleEl) titleEl.textContent = user.name;
+
+    const statusLabel = { done: 'Selesai', reading: 'Dibaca', want: 'Mau Dibaca' };
+
+    detailEl.innerHTML = `
+      <div class="admin-detail-grid">
+        <div class="admin-detail-item"><span class="admin-detail-label">Email</span><span class="admin-detail-value">${escHtml(user.email)}</span></div>
+        <div class="admin-detail-item"><span class="admin-detail-label">Username</span><span class="admin-detail-value">@${escHtml(user.username)}</span></div>
+        <div class="admin-detail-item"><span class="admin-detail-label">Level</span><span class="admin-detail-value">${user.level}</span></div>
+        <div class="admin-detail-item"><span class="admin-detail-label">XP</span><span class="admin-detail-value">${UI.formatNumber(user.xp)}</span></div>
+        <div class="admin-detail-item"><span class="admin-detail-label">Streak</span><span class="admin-detail-value">${user.streak} hari</span></div>
+        <div class="admin-detail-item"><span class="admin-detail-label">Buku Selesai</span><span class="admin-detail-value">${stats.totalDone}</span></div>
+        <div class="admin-detail-item"><span class="admin-detail-label">Total Halaman</span><span class="admin-detail-value">${UI.formatNumber(stats.totalPages)}</span></div>
+        <div class="admin-detail-item"><span class="admin-detail-label">Bergabung</span><span class="admin-detail-value">${UI.formatDate(user.created_at)}</span></div>
+      </div>
+      <h3 class="section-title" style="margin-bottom:var(--space-3)">Daftar Buku (${stats.totalBooks})</h3>
+      <div class="admin-books-list">
+        ${books.length === 0
+          ? '<p style="color:var(--text-muted);font-size:.875rem">Belum ada buku.</p>'
+          : books.map(b => `
+              <div class="admin-book-row">
+                <span class="admin-book-status status-${b.status}">${statusLabel[b.status] || b.status}</span>
+                <span>${escHtml(b.title)}</span>
+                ${b.rating ? `<span style="color:var(--gold);margin-left:auto">${'★'.repeat(b.rating)}</span>` : ''}
+              </div>
+            `).join('')
+        }
+      </div>
+    `;
+  } catch (err) {
+    detailEl.innerHTML = `<div class="error-state"><p>${escHtml(err.message || 'Gagal memuat detail.')}</p></div>`;
+  }
 }
 
 // ============================================================

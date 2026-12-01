@@ -1,4 +1,4 @@
-# BukuKu
+﻿# LembarKu
 
 Rak buku digital dengan sistem reward: catat bacaanmu, kumpulkan XP dan badge, dan tunjukkan koleksimu lewat profil publik.
 
@@ -108,8 +108,8 @@ Buka `http://localhost:3000` di browser.
 ```bash
 git init
 git add .
-git commit -m "Initial commit BukuKu"
-git remote add origin https://github.com/username/bukuku.git
+git commit -m "Initial commit LembarKu"
+git remote add origin https://github.com/username/lembarku.git
 git push -u origin main
 ```
 
@@ -125,7 +125,7 @@ git push -u origin main
    - `NODE_ENV` = `production`
 5. Klik **Deploy**.
 
-Setelah deploy, Vercel akan memberi URL produksi seperti `https://bukuku.vercel.app`.
+Setelah deploy, Vercel akan memberi URL produksi seperti `https://lembarku.vercel.app`.
 
 ---
 

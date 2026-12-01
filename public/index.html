@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <!-- R-39: tidak ada user-scalable=no -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>BukuKu – Rak Buku Digitalmu</title>
+  <title>LembarKu – Rak Buku Digitalmu</title>
   <meta name="description" content="Catat bacaanmu, kumpulkan XP, dan tunjukkan koleksimu ke dunia.">
 
   <!-- Google Fonts: Lora (serif untuk heading, karakter perpustakaan) + Inter (sans untuk UI) -->
@@ -14,7 +14,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="/css/style.css">
+  <!-- Font Awesome 6 Free untuk ikon UI -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+
+  <!-- Favicon menggunakan logo buku transparan -->
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <link rel="apple-touch-icon" href="/images/favicon.png">
+  <link rel="stylesheet" href="/css/style.css?v=2">
 </head>
 <body>
 
@@ -31,18 +37,20 @@
   <header class="site-header" role="banner">
     <div class="header-inner">
       <!-- Logo: teks + identitas, bukan gambar generate (R-23) -->
-      <a href="#beranda" class="logo" aria-label="BukuKu – ke beranda">
-        <span class="logo-mark" aria-hidden="true">📚</span>
-        <span class="logo-text">BukuKu</span>
+      <a href="/beranda" class="logo" data-section="beranda" aria-label="LembarKu – ke beranda">
+        <img src="/images/logo.png" alt="Logo LembarKu" class="logo-img" width="38" height="25">
+        <span class="logo-text">LembarKu</span>
       </a>
 
       <!-- Nav desktop -->
       <nav class="main-nav" role="navigation" aria-label="Menu utama">
-        <a href="#beranda"      class="nav-link" data-section="beranda">Beranda</a>
-        <a href="#cari"         class="nav-link" data-section="cari">Cari Buku</a>
-        <a href="#rak"          class="nav-link" data-section="rak">Rak Saya</a>
-        <a href="#profil"       class="nav-link" data-section="profil">Profil</a>
-        <a href="#pencapaian"   class="nav-link" data-section="pencapaian">Pencapaian</a>
+        <a href="/beranda"      class="nav-link" data-section="beranda">Beranda</a>
+        <a href="/cari"         class="nav-link" data-section="cari">Cari Buku</a>
+        <a href="/rak"          class="nav-link" data-section="rak">Rak Saya</a>
+        <a href="/profil"       class="nav-link" data-section="profil">Profil</a>
+        <a href="/pencapaian"   class="nav-link" data-section="pencapaian">Pencapaian</a>
+        <!-- Link admin: hanya tampil jika user adalah admin (di-toggle oleh JS) -->
+        <a href="/admin" class="nav-link nav-admin hidden" data-section="admin" id="nav-admin-link">Admin</a>
       </nav>
 
       <!-- Tombol aksi header -->
@@ -65,7 +73,7 @@
         </button>
 
         <!-- Tombol login (muncul saat belum login) -->
-        <a href="#login" class="btn-primary btn-sm" id="btn-login-nav" data-section="login">
+        <a href="/login" class="btn-primary btn-sm" id="btn-login-nav" data-section="login">
           Masuk
         </a>
       </div>
@@ -93,14 +101,15 @@
             <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
           </svg>
         </button>
-        <a href="#beranda"    class="mobile-nav-link" data-section="beranda">Beranda</a>
-        <a href="#cari"       class="mobile-nav-link" data-section="cari">Cari Buku</a>
-        <a href="#rak"        class="mobile-nav-link" data-section="rak">Rak Saya</a>
-        <a href="#profil"     class="mobile-nav-link" data-section="profil">Profil</a>
-        <a href="#pencapaian" class="mobile-nav-link" data-section="pencapaian">Pencapaian</a>
+        <a href="/beranda"    class="mobile-nav-link" data-section="beranda">Beranda</a>
+        <a href="/cari"       class="mobile-nav-link" data-section="cari">Cari Buku</a>
+        <a href="/rak"        class="mobile-nav-link" data-section="rak">Rak Saya</a>
+        <a href="/profil"     class="mobile-nav-link" data-section="profil">Profil</a>
+        <a href="/pencapaian" class="mobile-nav-link" data-section="pencapaian">Pencapaian</a>
+        <a href="/admin" class="mobile-nav-link nav-admin hidden" data-section="admin" id="nav-admin-mobile-link">Admin</a>
         <hr class="mobile-menu-divider">
         <button id="btn-logout-mobile" class="btn-secondary btn-block hidden">Keluar</button>
-        <a href="#login" class="btn-primary btn-block" id="btn-login-mobile" data-section="login">Masuk</a>
+        <a href="/login" class="btn-primary btn-block" id="btn-login-mobile" data-section="login">Masuk</a>
       </nav>
     </div>
   </header>
@@ -312,7 +321,7 @@
           </div>
           <div id="currently-reading-empty" class="empty-state small hidden">
             <p>Belum ada buku yang sedang dibaca.</p>
-            <a href="#cari" class="btn-primary btn-sm" data-section="cari">Cari buku untuk dibaca</a>
+            <a href="/cari" class="btn-primary btn-sm" data-section="cari">Cari buku untuk dibaca</a>
           </div>
         </div>
 
@@ -354,7 +363,7 @@
 
           <!-- Empty/idle state -->
           <div id="search-idle" class="empty-state">
-            <p class="empty-icon" aria-hidden="true">🔍</p>
+            <p class="empty-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></p>
             <p>Ketik judul atau nama penulis untuk mulai mencari.</p>
           </div>
 
@@ -454,9 +463,9 @@
           <!-- diisi JS -->
         </div>
         <div id="rak-empty" class="empty-state hidden">
-          <p class="empty-icon" aria-hidden="true">📚</p>
+          <p class="empty-icon" aria-hidden="true"><i class="fa-solid fa-book-bookmark"></i></p>
           <p id="rak-empty-msg">Rak ini masih kosong.</p>
-          <a href="#cari" class="btn-primary btn-sm" data-section="cari">Cari buku untuk ditambahkan</a>
+          <a href="/cari" class="btn-primary btn-sm" data-section="cari">Cari buku untuk ditambahkan</a>
         </div>
 
       </div>
@@ -564,9 +573,9 @@
 
         <!-- Error profil publik -->
         <div id="publik-error" class="error-state hidden" role="alert">
-          <p class="empty-icon" aria-hidden="true">📖</p>
+          <p class="empty-icon" aria-hidden="true"><i class="fa-solid fa-book-open"></i></p>
           <p id="publik-error-msg">Profil tidak ditemukan.</p>
-          <a href="#beranda" class="btn-secondary btn-sm" data-section="beranda">Kembali ke beranda</a>
+          <a href="/beranda" class="btn-secondary btn-sm" data-section="beranda">Kembali ke beranda</a>
         </div>
 
         <!-- Konten profil publik -->
@@ -617,6 +626,86 @@
     </section>
 
   </main>
+
+  <!-- ============================================================
+       Section: Admin Panel (hanya tampil untuk admin)
+  ============================================================ -->
+  <section id="section-admin" class="section hidden" aria-label="Panel admin">
+    <div class="container">
+      <h1 class="page-title">Panel Admin</h1>
+
+      <!-- Statistik global -->
+      <div class="admin-stats-row" aria-label="Statistik global">
+        <div class="stat-card">
+          <span class="stat-number" id="admin-stat-users">-</span>
+          <span class="stat-label">Total Pengguna</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-number" id="admin-stat-books">-</span>
+          <span class="stat-label">Total Buku</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-number" id="admin-stat-done">-</span>
+          <span class="stat-label">Buku Selesai</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-number" id="admin-stat-badges">-</span>
+          <span class="stat-label">Badge Diraih</span>
+        </div>
+      </div>
+
+      <!-- Loading / Error -->
+      <div id="admin-loading" class="loading-state hidden">
+        <div class="spinner"></div><p>Memuat data pengguna...</p>
+      </div>
+      <div id="admin-error" class="error-state hidden" role="alert">
+        <p id="admin-error-msg">Gagal memuat data.</p>
+        <button class="btn-secondary btn-sm" id="btn-admin-retry">Coba lagi</button>
+      </div>
+
+      <!-- Tabel pengguna -->
+      <div class="admin-table-wrap">
+        <h2 class="section-title">Daftar Pengguna</h2>
+        <div class="admin-search-row">
+          <label for="admin-search" class="sr-only">Cari pengguna</label>
+          <input type="search" id="admin-search" class="search-input" placeholder="Cari nama, username, atau email..." style="max-width:320px">
+        </div>
+        <div class="table-scroll">
+          <table class="admin-table" id="admin-users-table" aria-label="Tabel pengguna">
+            <thead>
+              <tr>
+                <th scope="col">Pengguna</th>
+                <th scope="col">Email</th>
+                <th scope="col">Level</th>
+                <th scope="col">XP</th>
+                <th scope="col">Streak</th>
+                <th scope="col">Buku Selesai</th>
+                <th scope="col">Bergabung</th>
+                <th scope="col">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="admin-users-tbody">
+              <!-- diisi JS -->
+            </tbody>
+          </table>
+        </div>
+        <div id="admin-empty" class="empty-state hidden">
+          <p>Belum ada pengguna terdaftar.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal: Detail User (admin) -->
+  <div id="modal-admin-user" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-admin-title">
+    <div class="modal-box" style="max-width:640px">
+      <button class="modal-close" id="modal-admin-close" aria-label="Tutup">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <h2 id="modal-admin-title" class="modal-title">Detail Pengguna</h2>
+      <div id="admin-user-detail"><!-- diisi JS --></div>
+    </div>
+  </div>
 
   <!-- ============================================================
        Modal: Tandai Selesai
@@ -776,8 +865,17 @@
   <!-- ============================================================
        Script (defer = tidak render-blocking, R-40)
   ============================================================ -->
-  <script src="/js/api.js" defer></script>
-  <script src="/js/ui.js" defer></script>
-  <script src="/js/app.js" defer></script>
+  <script src="/js/api.js?v=2" defer></script>
+  <script src="/js/ui.js?v=2" defer></script>
+  <script src="/js/app.js?v=2" defer></script>
+  <!-- ============================================================
+       Footer
+  ============================================================ -->
+  <footer class="site-footer" role="contentinfo">
+    <p class="footer-text">
+      &copy; 2026 LembarKu &mdash; Made By <strong>RAMXCODE</strong>
+    </p>
+  </footer>
+
 </body>
 </html>

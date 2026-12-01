@@ -1,8 +1,3 @@
--- ============================================================
--- BukuKu – Skema Database Supabase (PostgreSQL)
--- Jalankan file ini di SQL Editor Supabase
--- ============================================================
-
 -- Ekstensi UUID
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
@@ -91,6 +86,12 @@ CREATE POLICY "Blokir akses anon ke user_badges"
   ON user_badges FOR ALL
   TO anon
   USING (false);
+
+-- Berikan izin penuh ke service_role (diperlukan pada project Supabase baru
+-- jika "Grant API access to new tables automatically" tidak dicentang)
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON TABLE public.users, public.books, public.user_badges TO service_role;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO service_role;
 
 -- ============================================================
 -- Storage bucket "avatars" (buat via Supabase Dashboard atau SQL di bawah)
