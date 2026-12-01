@@ -1,4 +1,4 @@
-﻿# LembarKu
+# LembarKu
 
 Rak buku digital dengan sistem reward: catat bacaanmu, kumpulkan XP dan badge, dan tunjukkan koleksimu lewat profil publik.
 

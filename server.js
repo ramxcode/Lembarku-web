@@ -1,4 +1,4 @@
-﻿// server.js
+// server.js
 // Server lokal untuk development (jalankan dengan: node server.js atau npm run dev)
 // File ini TIDAK dipakai di Vercel production
 
